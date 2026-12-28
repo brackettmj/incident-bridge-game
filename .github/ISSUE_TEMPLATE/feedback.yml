@@ -1,0 +1,26 @@
+name: I played it
+description: Two minutes of feedback after a round. Any one answer is useful.
+title: "Feedback: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: "This is public. Please leave out your company's name and any real incident details."
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Have you run a real incident bridge?
+      options: ["Yes, regularly", "A few times", "I've joined them but not run one", "No"]
+  - type: textarea
+    id: real
+    attributes:
+      label: What felt real, and what didn't?
+  - type: textarea
+    id: missing
+    attributes:
+      label: What happens on your bridges that's missing here?
+  - type: input
+    id: seed
+    attributes:
+      label: Seed
+      description: The number after --seed at the end of your round, if you have it.

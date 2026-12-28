@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "incident-bridge-game"
+dynamic = ["version"]
+description = "A small terminal game about running an incident bridge."
+readme = "README.md"
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://github.com/brackettmj/incident-bridge-game"
+
+[project.scripts]
+incident-bridge = "bridge:main"
+
+[tool.setuptools]
+py-modules = ["bridge"]
+
+[tool.setuptools.dynamic]
+version = { attr = "bridge.__version__" }

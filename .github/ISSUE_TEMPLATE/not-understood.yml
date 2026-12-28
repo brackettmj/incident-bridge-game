@@ -1,0 +1,15 @@
+name: It didn't understand me
+description: You typed something reasonable and the game missed it, or did the wrong thing.
+title: "Didn't understand: "
+labels: [language]
+body:
+  - type: textarea
+    id: typed
+    attributes:
+      label: What did you type?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should have happened?
