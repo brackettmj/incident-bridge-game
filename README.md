@@ -4,6 +4,10 @@ On a real incident bridge, the pressure comes from the clock: how long have
 customers been hurting, and who's about to ask you about it? This is a small
 terminal game about that. A round takes about five minutes.
 
+**This is an early version, and I want to keep improving it.** If you've run bridges,
+[tell me what felt real and what's missing](https://github.com/brackettmj/incident-bridge-game/issues/new/choose).
+Your feedback will shape what gets added next.
+
 It's 02:14. Checkout is failing for some customers, and three alarms are red.
 You have the bridge. Find the cause, get it fixed, then close it.
 
