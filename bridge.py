@@ -11,6 +11,7 @@ import difflib
 import os
 import random
 import re
+import shutil
 import statistics
 import sys
 
@@ -673,19 +674,53 @@ INTRO = """
 """
 
 
+CLEAR = "\033[H\033[J"   # cursor to the top left, then erase to the end
+
+
+def rows(line, width):
+    """Screen rows a line takes once the terminal wraps it. Color codes take none."""
+    return max(1, -(-len(re.sub(r"\033\[[0-9;]*m", "", line)) // width))
+
+
+def screen(board, talk, width, height):
+    """The board once at the top, then as much recent conversation as fits above the prompt."""
+    top = board.split("\n") + ["-" * min(width - 1, 78)]
+    left = height - 1 - sum(rows(line, width) for line in top)
+    said = [line for text in talk for line in text.split("\n")]
+    newest = len(talk[-1].split("\n")) if talk else 0   # the latest reply always shows in full
+    shown = []
+    for i, line in enumerate(reversed(said)):
+        left -= rows(line, width)
+        if left < 0 and i >= newest:
+            break
+        shown.append(line)
+    return "\n".join(top + shown[::-1])
+
+
 def play(game, commands=None):
     if os.name == "nt":
         os.system("")   # turns on colors in the older Windows console
-    print(INTRO)
+    color = sys.stdout.isatty()
+    live = commands is None and color and sys.stdin.isatty() and os.environ.get("TERM") != "dumb"
     feed = iter(commands) if commands is not None else None
+    talk = [INTRO.strip("\n")]
+    if live:
+        # Keep what was in the terminal: scroll it away instead of drawing over it.
+        print("\n" * shutil.get_terminal_size().lines, end="")
+    else:
+        print(INTRO)
     while not game.over:
-        color = sys.stdout.isatty()
         impact = game.impact_line()
+        menu = game.menu()
         if color:
             impact = f"\033[1;{31 if game.restored_at is None else 32}m{impact}\033[0m"
-        print(f"\n[{game.clock()}] {'SEV 1 | ' if game.sev1 else ''}{impact} | errors {game.reading()}")
-        menu = game.menu()
-        print(menu.replace("RED ", "\033[1;31mRED\033[0m ") if color else menu)
+            menu = menu.replace("RED ", "\033[1;31mRED\033[0m ")
+        board = f"[{game.clock()}] {'SEV 1 | ' if game.sev1 else ''}{impact} | errors {game.reading()}\n{menu}"
+        if live:
+            size = shutil.get_terminal_size()
+            print(CLEAR + screen(board, talk, size.columns, size.lines))
+        else:
+            print("\n" + board)
         try:
             line = next(feed) if feed is not None else input("> ")
         except (StopIteration, EOFError, KeyboardInterrupt):
@@ -694,7 +729,15 @@ def play(game, commands=None):
             break
         if feed is not None:
             print("> " + line)
-        game.do(line)
+        if live:
+            reply = ["> " + line]
+            game.out = reply.append
+            game.do(line)
+            talk.append("\n".join(reply))
+        else:
+            game.do(line)
+    if live:
+        print(CLEAR + "\n".join(talk))   # the whole conversation, to scroll back through
     print(game.summary())
 
 
@@ -959,6 +1002,14 @@ def selftest(nights=600):
     game.error = 45.0
     game.do("wait 1")
     check("one assigned early holds when it becomes a Sev 1", game.sev1 and not game.late)
+    talk = [f"> say {i}\n  reply {i}" for i in range(30)]
+    drawn = screen("BOARD\n  Alarms", talk, 80, 24)
+    check("the board draws once, with the newest reply under it, and fits the window",
+          drawn.count("BOARD") == 1 and drawn.endswith("reply 29") and len(drawn.split("\n")) == 23)
+    check("a reply longer than the window still shows in full",
+          "line 0\n" in screen("BOARD", talk + ["\n".join(f"line {i}" for i in range(40))], 80, 24))
+    check("wrapped lines count as the rows they take, color codes as none",
+          rows("x" * 81, 80) == 2 and rows("\033[1;31m" + "x" * 80 + "\033[0m", 80) == 1 and rows("", 80) == 1)
     check("leaders are pushy on most nights, not all", 0.68 < sum(g.pushy for g in boards) / nights < 0.82)
 
     def work(seed, handle):
